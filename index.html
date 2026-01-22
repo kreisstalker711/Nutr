@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NUTR - Plant Nutrition Scanner</title>
+    <link rel="icon" href="images/favicon.ico" type="image/x-icon">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .tagline {
+            color: #94a3b8;
+            font-size: 1rem;
+            font-weight: 300;
+        }
+
+        .camera-container {
+            background: #1e293b;
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            max-width: 500px;
+            width: 100%;
+            margin-bottom: 24px;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .camera-frame {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4/3;
+            background: #0f172a;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        #video, #canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        #canvas {
+            display: none;
+        }
+
+        .camera-placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #64748b;
+        }
+
+        .camera-placeholder svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-secondary {
+            background: #334155;
+            color: #e2e8f0;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #475569;
+        }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .results-container {
+            background: #1e293b;
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            max-width: 500px;
+            width: 100%;
+            display: none;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .results-container.show {
+            display: block;
+        }
+
+        .plant-info {
+            margin-bottom: 24px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid #334155;
+        }
+
+        .plant-name {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #10b981;
+            margin-bottom: 4px;
+        }
+
+        .plant-scientific {
+            font-size: 0.9rem;
+            color: #64748b;
+            font-style: italic;
+            margin-bottom: 8px;
+        }
+
+        .plant-type {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+        }
+
+        .confidence-badge {
+            display: inline-block;
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .plant-description {
+            color: #cbd5e1;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-top: 12px;
+        }
+
+        .nutrition-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .nutrient-card {
+            background: #0f172a;
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .nutrient-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .nutrient-name {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .nutrient-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #10b981;
+        }
+
+        .nutrient-unit {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-left: 4px;
+        }
+
+        .daily-value {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        .benefits-section {
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid #334155;
+        }
+
+        .benefits-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #e2e8f0;
+            margin-bottom: 12px;
+        }
+
+        .benefits-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .benefit-item {
+            background: #0f172a;
+            padding: 12px 16px;
+            border-radius: 8px;
+            color: #cbd5e1;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .benefit-item::before {
+            content: '✓';
+            color: #10b981;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.9rem;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2rem;
+            }
+
+            .nutrition-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Landing Page Styles */
+        .landing-page {
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        .hero-text {
+            font-size: 1.2rem;
+            color: #cbd5e1;
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 24px;
+            margin-bottom: 48px;
+            text-align: left;
+        }
+
+        .feature-card {
+            background: #1e293b;
+            padding: 24px;
+            border-radius: 16px;
+            border: 1px solid #334155;
+            transition: transform 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            border-color: #10b981;
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 16px;
+            display: block;
+        }
+
+        .feature-title {
+            color: #10b981;
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .feature-desc {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>NUTR</h1>
+        <p class="tagline">Scan plants. Know nutrition.</p>
+    </header>
+
+    <div class="landing-page" id="landingPage">
+        <p class="hero-text">
+            Unlock the nutritional secrets of your food with AI. <br>
+            Instantly analyze fruits and vegetables to get detailed nutrient breakdowns and health benefits.
+        </p>
+        
+        <div class="features">
+            <div class="feature-card">
+                <span class="feature-icon">📸</span>
+                <h3 class="feature-title">Smart Scan</h3>
+                <p class="feature-desc">Point your camera at any produce to instantly identify it using advanced AI.</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">⚡</span>
+                <h3 class="feature-title">Instant Data</h3>
+                <p class="feature-desc">Get real-time information about vitamins, minerals, and daily values.</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">❤️</span>
+                <h3 class="feature-title">Health Insights</h3>
+                <p class="feature-desc">Discover specific health benefits and how they support your body.</p>
+            </div>
+        </div>
+
+        <button class="btn-primary" id="getStartedBtn" style="font-size: 1.1rem; padding: 16px 48px;">
+            Start Scanning Now
+        </button>
+    </div>
+
+    <div class="camera-container hidden" id="cameraContainer">
+        <div id="errorContainer"></div>
+        
+        <div class="camera-frame">
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas"></canvas>
+            <div class="camera-placeholder" id="placeholder">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <p>Camera ready</p>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn-secondary" id="startCamera">Start Camera</button>
+            <button class="btn-primary hidden" id="scanButton" disabled>
+                <span id="scanText">Scan Plant</span>
+                <div class="spinner hidden" id="spinner"></div>
+            </button>
+            <button class="btn-secondary hidden" id="retakeButton">Retake</button>
+        </div>
+    </div>
+
+    <div class="results-container" id="results">
+        <div class="plant-info">
+            <h2 class="plant-name" id="plantName">-</h2>
+            <p class="plant-scientific" id="plantScientific">-</p>
+            <p class="plant-type" id="plantType">-</p>
+            <span class="confidence-badge" id="confidenceBadge">-</span>
+            <p class="plant-description" id="plantDescription">-</p>
+        </div>
+        
+        <div class="nutrition-grid" id="nutritionGrid">
+            <!-- Nutrition data will be inserted here -->
+        </div>
+
+        <div class="benefits-section" id="benefitsSection">
+            <h3 class="benefits-title">Health Benefits</h3>
+            <div class="benefits-list" id="benefitsList">
+                <!-- Benefits will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const API_BASE_URL = 'http://localhost:3000/api';
+
+        // DOM Elements
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const placeholder = document.getElementById('placeholder');
+        const landingPage = document.getElementById('landingPage');
+        const cameraContainer = document.getElementById('cameraContainer');
+        const getStartedBtn = document.getElementById('getStartedBtn');
+        const startCameraBtn = document.getElementById('startCamera');
+        const scanBtn = document.getElementById('scanButton');
+        const retakeBtn = document.getElementById('retakeButton');
+        const scanText = document.getElementById('scanText');
+        const spinner = document.getElementById('spinner');
+        const results = document.getElementById('results');
+        const errorContainer = document.getElementById('errorContainer');
+
+        // Result elements
+        const plantName = document.getElementById('plantName');
+        const plantScientific = document.getElementById('plantScientific');
+        const plantType = document.getElementById('plantType');
+        const plantDescription = document.getElementById('plantDescription');
+        const confidenceBadge = document.getElementById('confidenceBadge');
+        const nutritionGrid = document.getElementById('nutritionGrid');
+        const benefitsList = document.getElementById('benefitsList');
+
+        let stream = null;
+        let capturedImage = false;
+
+        // Error handling
+        function showError(message) {
+            errorContainer.innerHTML = `<div class="error-message">${message}</div>`;
+            setTimeout(() => {
+                errorContainer.innerHTML = '';
+            }, 5000);
+        }
+
+        // Navigation
+        getStartedBtn.addEventListener('click', () => {
+            landingPage.classList.add('hidden');
+            cameraContainer.classList.remove('hidden');
+        });
+
+        // Start camera
+        startCameraBtn.addEventListener('click', async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'environment' },
+                    audio: false 
+                });
+                
+                video.srcObject = stream;
+                placeholder.classList.add('hidden');
+                startCameraBtn.classList.add('hidden');
+                scanBtn.classList.remove('hidden');
+                scanBtn.disabled = false;
+            } catch (err) {
+                showError('Camera access denied or not available: ' + err.message);
+            }
+        });
+
+        // Scan/Capture image
+        scanBtn.addEventListener('click', () => {
+            if (!capturedImage) {
+                captureImage();
+            } else {
+                analyzePlant();
+            }
+        });
+
+        // Capture image from video
+        function captureImage() {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+            
+            video.style.display = 'none';
+            canvas.style.display = 'block';
+            
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            
+            capturedImage = true;
+            scanText.textContent = 'Analyze Plant';
+            retakeBtn.classList.remove('hidden');
+        }
+
+        // Analyze plant via backend API
+        async function analyzePlant() {
+            scanBtn.disabled = true;
+            scanText.textContent = 'Analyzing...';
+            spinner.classList.remove('hidden');
+            
+            try {
+                // Convert canvas to blob
+                const blob = await new Promise(resolve => {
+                    canvas.toBlob(resolve, 'image/jpeg', 0.95);
+                });
+
+                // Create FormData
+                const formData = new FormData();
+                formData.append('image', blob, 'plant-scan.jpg');
+
+                // Send to backend
+                const response = await fetch(`${API_BASE_URL}/analyze`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Map backend response to frontend display format
+                    const plant = result.plant;
+                    const displayData = {
+                        name: plant.name,
+                        scientificName: plant.scientificName,
+                        type: plant.type,
+                        description: `A ${plant.season.toLowerCase()} season ${plant.category.toLowerCase()}. Serving size: ${plant.servingSize}.`,
+                        confidence: result.confidence,
+                        nutrients: plant.nutrients,
+                        benefits: plant.benefits
+                    };
+                    displayResults(displayData);
+                } else {
+                    showError(result.error || 'Analysis failed');
+                }
+
+            } catch (error) {
+                console.error('Analysis error:', error);
+                showError('Failed to connect to server. Make sure the backend is running.');
+            } finally {
+                spinner.classList.add('hidden');
+                scanText.textContent = 'Analyze Plant';
+                scanBtn.disabled = false;
+            }
+        }
+
+        // Display results from backend
+        function displayResults(data) {
+            plantName.textContent = data.name;
+            plantScientific.textContent = data.scientificName;
+            plantType.textContent = data.type;
+            plantDescription.textContent = data.description;
+            confidenceBadge.textContent = `${data.confidence}% Match`;
+            
+            // Display nutrients
+            nutritionGrid.innerHTML = '';
+            data.nutrients.forEach(nutrient => {
+                const card = document.createElement('div');
+                card.className = 'nutrient-card';
+                card.innerHTML = `
+                    <div class="nutrient-name">${nutrient.name}</div>
+                    <div class="nutrient-value">
+                        ${nutrient.value}
+                        <span class="nutrient-unit">${nutrient.unit}</span>
+                    </div>
+                    ${nutrient.dailyValue ? `<div class="daily-value">${nutrient.dailyValue}% DV</div>` : ''}
+                `;
+                nutritionGrid.appendChild(card);
+            });
+
+            // Display benefits
+            if (data.benefits && data.benefits.length > 0) {
+                benefitsList.innerHTML = '';
+                data.benefits.forEach(benefit => {
+                    const item = document.createElement('div');
+                    item.className = 'benefit-item';
+                    item.textContent = benefit;
+                    benefitsList.appendChild(item);
+                });
+            }
+            
+            results.classList.add('show');
+        }
+
+        // Retake photo
+        retakeBtn.addEventListener('click', () => {
+            canvas.style.display = 'none';
+            video.style.display = 'block';
+            capturedImage = false;
+            scanText.textContent = 'Scan Plant';
+            retakeBtn.classList.add('hidden');
+            results.classList.remove('show');
+            startCameraBtn.click();
+        });
+    </script>
+</body>
+</html>
